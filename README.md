@@ -1,154 +1,51 @@
-# 🤖 CEH-robot：LINE Quiz Bot (GAS + Google Sheet + Google Form)
+# CEH-robot｜在 LINE 練習選擇題
 
-<p align="left">
-  <!-- 技術標籤 -->
-  <img src="https://img.shields.io/badge/Google%20Apps%20Script-4285F4?logo=google&logoColor=white&style=for-the-badge">
-  <img src="https://img.shields.io/badge/LINE%20Bot-00C300?logo=line&logoColor=white&style=for-the-badge">
-  <img src="https://img.shields.io/badge/Google%20Sheets-34A853?logo=googlesheets&logoColor=white&style=for-the-badge">
-  <img src="https://img.shields.io/badge/Google%20Forms-673AB7?logo=googleforms&logoColor=white&style=for-the-badge">
-  <!-- 授權 -->
-  <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge">
-</p>
+用 Google Sheets 管理題庫，透過 LINE 作答，想一次練多題時再產生 Google 表單。核心邏輯使用 Google Apps Script。除了證照複習，也可以換成自己設計的英文單字或課堂測驗。
 
-這是一個範例專案，示範如何透過 **Google Apps Script (GAS)** 建立一個簡單的 LINE Quiz Bot。  
-Bot 可以從 Google Sheet 題庫中出題、判斷答案，甚至自動建立 Google Form 測驗卷。  
+## 先試一題
 
-> ⚠️ 注意：LINE Bot 平台（Messaging API）常常會有改版，建議你部署前先看 [LINE 官方文件](https://developers.line.biz/en/docs/messaging-api/) 以確保最新設定流程。
+建立名為 `Sheet1` 的工作表。第一列是欄位名稱，第二列開始每列放一道題目。下列為自製示例，專案不含正式考題。
 
----
+| 題號 | 題目 | 選項 A | 選項 B | 選項 C | 選項 D | 正解 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 哪個副檔名常用於逗號分隔的表格資料？ | .png | .csv | .mp3 | .gif | B |
 
-## 📂 專案結構
+在完成設定的 LINE 聊天室輸入 `開始`，看到上面這題時回覆 `B`，就能對照第七欄的正解。若想把題目做成一份表單，輸入 `build` 再回覆 `1`。
 
-```text
-line-quiz-bot/
-├─ src/
-│  ├─ main.gs             # Apps Script 主程式（Bot 主要邏輯）
-│  └─ appsscript.json     # Apps Script 專案設定（授權 scope、時區等）
-├─ config.example.js       # 範例設定檔（需自行複製為 config.js）
-├─ .gitignore              # 忽略 config.js，避免洩漏金鑰
-└─ README.md               # 專案說明文件
-```
+[查看題庫欄位截圖](https://github.com/user-attachments/assets/9f5f88fd-a9e8-4fea-a109-be46c3404519)
 
+## 檔案與設定
 
+| 檔案 | 用途 |
+| --- | --- |
+| [src/main.gs](src/main.gs) | 處理 LINE 事件、出題、判題、翻譯、錯題回顧與表單建立。 |
+| [src/appsscript.json](src/appsscript.json) | Apps Script 執行環境、時區與權限設定。 |
+| [config.example.js](config.example.js) | 設定格式示例，實際設定只存放在自己的環境。 |
 
-## 🔑 檔案用途
+1. 在自己的 [LINE Developers Console](https://developers.line.biz/console/) 準備 Messaging API 頻道。可參考 [LINE Messaging API 文件](https://developers.line.biz/en/docs/messaging-api/)。
+2. 將自製或已獲授權的題目放入 `Sheet1`，確認四個選項與 A 至 D 的正解欄位對齊。若從其他格式轉入，可先清理重複標題和空白列。
+3. 在 Apps Script 專案中加入主程式，依範例提供 `CONFIG` 內的 `CHANNEL_ACCESS_TOKEN` 與 `SS_ID`。使用自己的試算表 ID，請勿將設定值提交到 Git。
+4. 核對專案資訊清單與必要的 Google Sheets、Forms、Drive 權限，完成授權。也可使用 [clasp](https://github.com/google/clasp) 同步。
+5. 部署為網頁應用程式，將部署網址設為 LINE 的 Webhook URL。先用獨立測試頻道與虛構題目驗收。
 
-* **`src/main.gs`**
-  Google Apps Script 的主要程式碼，包含：
+## 指令速查
 
-  * 處理 LINE Webhook 事件
-  * 出題與檢查答案
-  * 建立 Google Form
-  * 翻譯題目功能（使用 Google 內建翻譯）
+| 在 LINE 輸入 | 功能 |
+| --- | --- |
+| `功能` | 顯示指令提示 |
+| `開始`、`下一題` | 開始練習或跳題 |
+| `A`、`B`、`C`、`D` | 送出答案 |
+| `翻譯` | 將題目翻成中文 |
+| `回顧錯題`、`結束` | 查看錯題與正解，或結束並統計結果 |
+| `form` | 建立表單，預設目標為 50 題，實際數量受有效題目數限制 |
+| `build` | 輸入要建立的題數 |
 
-* **`src/appsscript.json`**
-  GAS 專案的設定檔，定義：
+每次建立表單都會新增檔案，請定期整理 Google Drive。題目翻譯也會使用 Apps Script 的服務配額。
 
-  * 所需的 OAuth 權限（spreadsheets、forms、drive、urlfetch…）
-  * 專案執行的時區與環境版本
+## 延伸閱讀與貢獻
 
-* **`config.example.js`**
-  提供範例設定格式，請複製為 `config.js` 並填入：
+[我的 CEH v13 準備心得](https://github.com/and910805/CEH-V13-) 記錄了當初為什麼做這個工具。歡迎用 Issue 或 Pull Request 回報問題，範例請使用虛構題目與假資料。
 
-  ```js
-  const CONFIG = {
-    CHANNEL_ACCESS_TOKEN: "<YOUR_LINE_CHANNEL_ACCESS_TOKEN>",
-    SS_ID: "<YOUR_GOOGLE_SHEET_ID>"
-  };
-  ```
-
-* **`.gitignore`**
-  保護 `config.js` 不會被推上 GitHub，避免金鑰洩漏。
-
-* **`README.md`**
-  目前這份文件，說明專案用途與使用方式。
-
-| 檔案 / 資料夾                  | 說明                                                                                |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| **`src/main.gs`**         | Google Apps Script 主程式，處理 LINE Webhook、出題、判題、翻譯、建立 Google Form、錯題回顧等功能。           |
-| **`src/appsscript.json`** | Apps Script 專案設定，定義所需 OAuth 權限（spreadsheets、forms、drive、urlfetch…）、時區與執行環境。       |
-| **`config.example.js`**   | 設定檔範例，需複製成 `config.js`，並填入你的 **LINE Channel Access Token** 與 **Google Sheet ID**。 |
-| **`.gitignore`**          | 確保 `config.js` 不會被提交到 GitHub，避免金鑰外洩。                                              |
-| **`README.md`**           | 專案使用說明文件（包含安裝步驟、指令清單、注意事項等）。       
----
-
-## 🚀 使用方式
-
-1. **建立 LINE Bot**
-
-   * 到 [LINE Developers Console](https://developers.line.biz/console/) 建立 Messaging API Channel
-   * 取得 `Channel Access Token` 並填入 `config.js`
-
-2. **建立 Google Sheet**
-
-   * 新增試算表 → 工作表命名為 `Sheet1`
-
-   * 欄位格式如下：
-
-     | 題號 | 題目  | 選項A | 選項B | 選項C | 選項D | 正解 |
-     | -- | --- | --- | --- | --- | --- | -- |
-     | 1  | ... | ... | ... | ... | ... | A  |
-
-   > 如下面範例圖  
-   > <img width="1054" height="102" alt="image" src="https://github.com/user-attachments/assets/9f5f88fd-a9e8-4fea-a109-be46c3404519" />
-
-   * **題庫來源**：請先準備好 CEH 題目（或其他練習題），再匯入到 Google Sheet。  
-     - 我個人是用 **Python 腳本**做過濾與清理，把雜訊、格式不規範的內容整理成表格格式，再匯入試算表。  
-     - 這部分依照大家的需求，可以自己決定要不要用 Python 預處理，或是手動整理。  
-
-   * 取得試算表 ID（網址 `/d/` 和 `/edit` 之間那段）
-
-   * 填入 `config.js`
-
-
-3. **部署 Apps Script**
-
-   * 建立專案 → 貼上 `src/main.gs` 內容
-   * 建立 `config.js` 並填入 Token & Sheet ID
-   * 上傳 `appsscript.json`（或用 [clasp](https://github.com/google/clasp) 同步）
-   * 執行一次，授權存取 Google Sheet、Form、Drive
-
-4. **部署 Web App**
-
-   * 選單：部署 → 新部署 → 類型「網頁應用程式」
-   * 存取權限：任何擁有連結的人
-   * 取得 URL，貼到 LINE Bot 的 Webhook
-
-5. **開始使用**
-
-   * 在 LINE 聊天視窗輸入：
-
-     * `開始` → 開始測驗
-     * `A/B/C/D` → 作答
-     * `下一題` → 跳到下一題
-     * `翻譯` → 題目翻譯成中文
-     * `回顧錯題` → 查看錯題
-     * `結束` → 統計答題數
-     * `form` → 自動產生 Google Form（預設 50 題）
-     * `build` → 輸入數字自訂題數的 Google Form
-
----
-
-## ⚠️ 注意事項
-
-* `config.js` 請勿提交到 GitHub
-* Google Form 會越建越多，建議定期清理 Drive
-* Google 翻譯 (`LanguageApp.translate`) 有流量限制
-* LINE 平台功能可能隨時更新，**請以官方文件為準**
-
----
-
-## 🤝 貢獻 (Contributing)
-
-歡迎大家 fork 這個 repo，提交 Pull Request，一起改進功能或補充教學 🙌
-
-* 如果發現 bug，請開 Issue
-* 如果有新功能或優化，請直接發 PR
-
----
-
-## 📄 授權
+## 授權
 
 MIT License
-
-
